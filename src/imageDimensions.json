@@ -1,0 +1,38 @@
+﻿{
+  "product_1": {
+    "height": 1012,
+    "width": 1015
+  },
+  "product_2": {
+    "height": 997,
+    "width": 611
+  },
+  "product_3": {
+    "height": 1027,
+    "width": 757
+  },
+  "product_4": {
+    "height": 637,
+    "width": 475
+  },
+  "product_5": {
+    "height": 486,
+    "width": 365
+  },
+  "product_6": {
+    "height": 833,
+    "width": 1121
+  },
+  "product_7": {
+    "height": 332,
+    "width": 270
+  },
+  "product_8": {
+    "height": 508,
+    "width": 577
+  },
+  "product_9": {
+    "height": 412,
+    "width": 572
+  }
+}

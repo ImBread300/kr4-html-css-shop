@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ImBread300.github.io/kr4-html-css-shop/sitemap.xml
