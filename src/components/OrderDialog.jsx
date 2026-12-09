@@ -1,8 +1,16 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { formatPrice } from '../productUtils';
+import { estimateDelivery, originAddress } from '../delivery';
+import { DeliveryCalculator } from './DeliveryTools';
 export default function OrderDialog({ product, profile, onClose, onSuccess }) {
   const dialogRef = useRef(null);
   const [invalid, setInvalid] = useState([]);
+  const [method, setMethod] = useState('pickup');
+  const [payment, setPayment] = useState('on-receipt');
+  const [destination, setDestination] = useState(null);
+  const [deliveryError, setDeliveryError] = useState(false);
+  const subtotal = product.total ?? product.price;
+  const shipping = method === 'pickup' ? 0 : destination && estimateDelivery(destination).price;
   useLayoutEffect(() => {
     dialogRef.current.showModal();
   }, []);
@@ -15,13 +23,22 @@ export default function OrderDialog({ product, profile, onClose, onSuccess }) {
         .map((el) => el.id),
     );
     if (!form.reportValidity()) return;
-    onSuccess();
+    if (shipping === null) {
+      setDeliveryError(true);
+      return;
+    }
+    onSuccess(
+      { method, destination: method === 'courier' ? destination : null, price: shipping },
+      payment,
+    );
     dialogRef.current.close();
   }
   return (
     <dialog
       ref={dialogRef}
-      onClose={onClose}
+      onClose={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
       className="order-dialog"
       id="order-dialog"
       aria-labelledby="order-dialog-title"
@@ -37,6 +54,29 @@ export default function OrderDialog({ product, profile, onClose, onSuccess }) {
           ×
         </button>
       </div>
+
+      <label className="order-form__label" htmlFor="order-delivery-method">
+        Способ получения
+      </label>
+      <select
+        id="order-delivery-method"
+        className="order-form__select"
+        value={method}
+        onChange={(event) => {
+          setMethod(event.target.value);
+          setDestination(null);
+          setDeliveryError(false);
+        }}
+      >
+        <option value="pickup">Самовывоз</option>
+        <option value="courier">Доставка по адресу</option>
+      </select>
+      {method === 'pickup' ? (
+        <p>Самовывоз: {originAddress}.</p>
+      ) : (
+        <DeliveryCalculator onDestinationChange={setDestination} />
+      )}
+      {deliveryError && shipping === null && <p role="alert">Выберите точку доставки.</p>}
 
       <form
         onSubmit={submit}
@@ -58,7 +98,6 @@ export default function OrderDialog({ product, profile, onClose, onSuccess }) {
                 </li>
               ))}
             </ul>
-            <p>Итого: {formatPrice(product.total)}</p>
           </div>
         ) : (
           <div className="order-form__field order-form__field--wide">
@@ -169,6 +208,45 @@ export default function OrderDialog({ product, profile, onClose, onSuccess }) {
             rows="4"
             placeholder="Укажите дополнительную информацию"
           ></textarea>
+        </div>
+
+        <div className="order-form__field order-form__field--wide">
+          <label className="order-form__label" htmlFor="order-payment">
+            Способ оплаты
+          </label>
+          <select
+            id="order-payment"
+            className="order-form__select"
+            value={payment}
+            onChange={(event) => setPayment(event.target.value)}
+          >
+            <option value="on-receipt">При получении</option>
+            <option value="qr">Сразу по QR-коду</option>
+          </select>
+          {payment === 'qr' && (
+            <div className="order-payment__qr">
+              <img
+                src={`${import.meta.env.BASE_URL}qr-code.png`}
+                width="192"
+                height="192"
+                alt="QR-код для оплаты заказа"
+              />
+              <p>
+                Перед оплатой проверьте получателя и сумму. Сайт не подтверждает оплату
+                автоматически.
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="order-form__field order-form__field--wide" aria-live="polite">
+          <p>Товары: {formatPrice(subtotal)}</p>
+          <p>Доставка: {shipping === null ? 'выберите точку' : formatPrice(shipping)}</p>
+          <p>
+            <strong>
+              Итого: {shipping === null ? 'после выбора точки' : formatPrice(subtotal + shipping)}
+            </strong>
+          </p>
         </div>
 
         <div className="order-form__field order-form__field--checkbox">

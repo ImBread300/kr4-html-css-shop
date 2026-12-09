@@ -3,6 +3,12 @@ import { formatPrice } from '../productUtils';
 import { useShop } from '../ShopState';
 import ProductCard from './ProductCard';
 
+const thumbnails = import.meta.glob('../../images/responsive/*-240.webp', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+
 export function FavoritesPage({ onOrder }) {
   const { favorites } = useShop();
   const items = products.filter((product) => favorites.includes(product.id));
@@ -40,8 +46,19 @@ export function CartPage({ onOrder }) {
             {items.map(({ product, quantity }) => (
               <li className="cart-item" key={product.id}>
                 <div>
-                  <a href={productHref(product.id)}>{product.name}</a>
-                  <p>{formatPrice(product.price)} за шт.</p>
+                  <a className="cart-item__product" href={productHref(product.id)}>
+                    <img
+                      className="cart-item__thumbnail"
+                      src={thumbnails[`../../${product.image.replace('images/', 'images/responsive/').replace('.png', '-240.webp')}`]}
+                      width="108"
+                      height="108"
+                      alt=""
+                    />
+                    <span>
+                      <span className="cart-item__name">{product.name}</span>
+                      <span className="cart-item__unit-price">{formatPrice(product.price)} за шт.</span>
+                    </span>
+                  </a>
                 </div>
                 <div
                   className="cart-item__quantity"

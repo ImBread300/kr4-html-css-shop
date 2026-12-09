@@ -6,6 +6,8 @@ import ProductCard from './components/ProductCard';
 import Catalog from './components/Catalog';
 import OrderDialog from './components/OrderDialog';
 import ProductReviews from './components/ProductReviews';
+import ProductQuickView from './components/ProductQuickView';
+import RecentlyViewed from './components/RecentlyViewed';
 import ComparePage from './components/ComparePage';
 import AccountPage from './components/AccountPage';
 import { CartPage, FavoritesPage } from './components/ShoppingPages';
@@ -18,14 +20,15 @@ const detail = isProductPage ? products.find((product) => String(product.id) ===
 const productTitle = detail?.name ?? 'Товар не найден';
 
 export default function App() {
-  const { recordOrder, profile } = useShop();
+  const { recordOrder, profile, viewProduct, quickView, closeQuickView } = useShop();
   const [selected, setSelected] = useState(null);
   const [success, setSuccess] = useState(false);
   const header = useRef(null);
   useEffect(() => {
     if (!isProductPage) return;
-    document.title = `${productTitle} — Учебный интернет-магазин`;
+    document.title = `${productTitle} — Vibeshop`;
     if (detail) {
+      viewProduct(detail.id);
       document.querySelector('meta[name="description"]').content =
         `${detail.name}. ${detail.description}`;
     }
@@ -145,16 +148,29 @@ export default function App() {
           </nav>
         )}
         {content}
+        {(page === 'index.html' || page === 'catalog.html' || detail) && (
+          <RecentlyViewed onOrder={order} currentId={detail?.id} />
+        )}
       </main>
       <Footer />
+      {quickView && !selected && (
+        <ProductQuickView
+          product={quickView}
+          onClose={closeQuickView}
+          onOrder={(product) => {
+            closeQuickView();
+            order(product);
+          }}
+        />
+      )}
       {selected && (
         <OrderDialog
           key={selected.id}
           product={selected}
           profile={profile}
           onClose={() => setSelected(null)}
-          onSuccess={() => {
-            recordOrder(selected);
+          onSuccess={(delivery, payment) => {
+            recordOrder(selected, delivery, payment);
             setSuccess(true);
           }}
         />
