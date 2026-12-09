@@ -3,6 +3,7 @@ import ProductSpecs from './ProductSpecs';
 import imageDimensions from '../imageDimensions.json';
 import { formatPrice, getProductStatus } from '../productUtils';
 import { useShop } from '../ShopState';
+import { flyToShopSection } from '../shopMotion';
 
 const images = import.meta.glob('../../images/*.png', {
   eager: true,
@@ -22,9 +23,17 @@ export default function ProductCard({
   detailed = false,
   heading = 3,
   inCatalog = false,
+  titleId,
 }) {
-  const { favorites, cart, comparison, toggleFavorite, changeQuantity, toggleComparison } =
-    useShop();
+  const {
+    favorites,
+    cart,
+    comparison,
+    toggleFavorite,
+    changeQuantity,
+    toggleComparison,
+    openQuickView,
+  } = useShop();
   const favorite = favorites.includes(p.id);
   const compared = comparison.includes(p.id);
   const quantity = cart[p.id] ?? 0;
@@ -67,7 +76,10 @@ export default function ProductCard({
           className="button product-card__favorite"
           aria-pressed={favorite}
           aria-label={`Избранное: ${p.name}`}
-          onClick={() => toggleFavorite(p.id)}
+          onClick={(event) => {
+            if (!favorite) flyToShopSection(event.currentTarget, 'favorites');
+            toggleFavorite(p.id);
+          }}
         >
           <span aria-hidden="true">{favorite ? '★' : '☆'}</span>
         </button>
@@ -81,7 +93,7 @@ export default function ProductCard({
       </div>
       <div className="product-card__content">
         <p className="product-card__category">{categories[p.category]}</p>
-        <Heading className="product-card__title">
+        <Heading className="product-card__title" id={titleId}>
           {detailed ? (
             p.name
           ) : (
@@ -114,10 +126,22 @@ export default function ProductCard({
           )}
         </p>
         <div className="product-card__actions">
+          {!detailed && (
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={() => openQuickView(p)}
+            >
+              Быстрый просмотр
+            </button>
+          )}
           <button
             type="button"
             className="button button--primary"
-            onClick={() => changeQuantity(p.id, 1)}
+            onClick={(event) => {
+              flyToShopSection(event.currentTarget, 'cart');
+              changeQuantity(p.id, 1);
+            }}
           >
             {quantity ? `В корзине: ${quantity}. Добавить ещё` : 'В корзину'}
           </button>
@@ -125,7 +149,10 @@ export default function ProductCard({
             type="button"
             className="button button--secondary"
             aria-pressed={compared}
-            onClick={() => toggleComparison(p.id)}
+            onClick={(event) => {
+              if (!compared) flyToShopSection(event.currentTarget, 'compare');
+              toggleComparison(p.id);
+            }}
             aria-label={`Сравнить: ${p.name}`}
           >
             {compared ? 'В сравнении' : 'Сравнить'}

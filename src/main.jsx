@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import { ShopProvider } from './ShopState';
 import { categories, products } from './products';
+import { initializeTheme } from './theme';
 import {
   calculateDiscount,
   formatPrice,
@@ -11,6 +12,7 @@ import {
 import '../css/style.css';
 import '../css/responsive.css';
 
+initializeTheme();
 createRoot(document.getElementById('root')).render(
   <ShopProvider>
     <App />

@@ -19,7 +19,7 @@ export default function AccountPage() {
   return (
     <section className="section">
       <h1>Личный кабинет</h1>
-      <p>Профиль и история учебных заявок хранятся в этом браузере.</p>
+      <p>Профиль и история заявок хранятся в этом браузере.</p>
       <div className="account-layout">
         <section className="info-card">
           <h2>Профиль</h2>
@@ -71,9 +71,19 @@ export default function AccountPage() {
                       </li>
                     ))}
                   </ul>
+                  {order.delivery && (
+                    <p>
+                      {order.delivery.method === 'pickup'
+                        ? 'Самовывоз'
+                        : `Доставка до точки ${order.delivery.destination.join(', ')} · ${formatPrice(order.delivery.price)}`}
+                    </p>
+                  )}
                   <p>
                     <strong>Итого: {formatPrice(order.total)}</strong>
                   </p>
+                  {order.payment && (
+                    <p>Способ оплаты: {order.payment === 'qr' ? 'QR-код' : 'при получении'}.</p>
+                  )}
                 </li>
               ))}
             </ul>

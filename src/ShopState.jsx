@@ -1,23 +1,49 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useState } from 'react';
 import useStoredState from './useStoredState';
 
 const ShopContext = createContext(null);
 const emptyComparison = [];
 const emptyProfile = { name: '', email: '' };
 const emptyOrders = [];
+const emptyHistory = [];
 const emptyShop = {
   favorites: [],
   cart: {},
   comparison: emptyComparison,
   profile: emptyProfile,
   orders: emptyOrders,
+  recentlyViewed: emptyHistory,
 };
 
 export function ShopProvider({ children }) {
   const [
-    { favorites, cart, comparison = emptyComparison, profile = emptyProfile, orders = emptyOrders },
+    {
+      favorites,
+      cart,
+      comparison = emptyComparison,
+      profile = emptyProfile,
+      orders = emptyOrders,
+      recentlyViewed = emptyHistory,
+    },
     update,
   ] = useStoredState('shop-project:shopping', emptyShop);
+  const [quickView, setQuickView] = useState(null);
+
+  function viewProduct(id) {
+    update((shop) => {
+      const history = shop.recentlyViewed ?? emptyHistory;
+      if (history[0] === id) return shop;
+      return {
+        ...shop,
+        recentlyViewed: [id, ...history.filter((item) => item !== id)].slice(0, 6),
+      };
+    });
+  }
+
+  function openQuickView(product) {
+    viewProduct(product.id);
+    setQuickView(product);
+  }
 
   function toggleFavorite(id) {
     update((shop) => ({
@@ -62,7 +88,7 @@ export function ShopProvider({ children }) {
     update((shop) => ({ ...shop, profile }));
   }
 
-  function recordOrder(selection) {
+  function recordOrder(selection, delivery, payment) {
     const items = (selection.items ?? [{ product: selection, quantity: 1 }]).map(
       ({ product, quantity }) => ({
         id: product.id,
@@ -75,7 +101,9 @@ export function ShopProvider({ children }) {
       id: crypto.randomUUID(),
       date: new Date().toISOString(),
       items,
-      total: items.reduce((sum, item) => sum + item.price * item.quantity, 0),
+      delivery,
+      payment,
+      total: items.reduce((sum, item) => sum + item.price * item.quantity, delivery.price),
     };
     update((shop) => {
       const cart = { ...shop.cart };
@@ -106,6 +134,11 @@ export function ShopProvider({ children }) {
         orders,
         saveProfile,
         recordOrder,
+        recentlyViewed,
+        viewProduct,
+        quickView,
+        openQuickView,
+        closeQuickView: () => setQuickView(null),
       }}
     >
       {children}
